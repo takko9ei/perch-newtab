@@ -40,6 +40,15 @@ export function attachDataTools(
     status.textContent = "";
   }
 
+  function restoreControl(control: HTMLElement) {
+    if (
+      document.activeElement === document.body ||
+      document.activeElement === dialog
+    ) {
+      control.focus();
+    }
+  }
+
   open.addEventListener("click", () => {
     format.value = "json";
     resetFile();
@@ -77,6 +86,7 @@ export function attachDataTools(
       status.textContent = `导出失败。${stateFailure(error).message}`;
     } finally {
       setBusy(false);
+      restoreControl(exportButton);
     }
   });
 
@@ -108,6 +118,7 @@ export function attachDataTools(
       status.textContent = `导入失败，现有收藏已保留。${stateFailure(error).message}`;
     } finally {
       setBusy(false);
+      restoreControl(confirm.disabled ? file : confirm);
     }
   });
 }

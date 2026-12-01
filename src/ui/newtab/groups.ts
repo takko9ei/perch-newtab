@@ -1,6 +1,20 @@
 import type { Bookmark, PerchState } from "../../domain/state";
 import { uncategorized } from "../../domain/state";
-import { displaySiteIcon } from "../shared/site-icon";
+import { prepareSiteIcon } from "../shared/site-icon";
+
+const iconLoads = new Map<Element, () => Promise<void>>();
+const iconObserver = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      iconObserver.unobserve(target);
+      const load = iconLoads.get(target);
+      iconLoads.delete(target);
+      void load?.();
+    }
+  },
+  { rootMargin: "160px" },
+);
 
 export function sameGroupData(
   previous: PerchState | undefined,
@@ -52,7 +66,8 @@ function bookmarkItem(
   row.dataset.bookmarkId = bookmark.id;
 
   const icon = document.createElement("span");
-  displaySiteIcon(icon, bookmark);
+  iconLoads.set(icon, prepareSiteIcon(icon, bookmark));
+  iconObserver.observe(icon);
   const details = document.createElement("span");
   details.className = "site-details";
   details.append(
@@ -84,6 +99,7 @@ function bookmarkItem(
 
     const edit = textElement("button", "item-action", "编辑");
     edit.type = "button";
+    edit.setAttribute("aria-haspopup", "dialog");
     edit.setAttribute("aria-label", `编辑收藏 ${bookmark.title}`);
     edit.dataset.editBookmark = bookmark.id;
     edit.dataset.focusKey = `bookmark:${bookmark.id}`;
@@ -105,6 +121,8 @@ export function displayGroups(
   query: string,
   selected?: ReadonlySet<string>,
 ): string[] {
+  iconObserver.disconnect();
+  iconLoads.clear();
   const focused = document.activeElement;
   const focusKey =
     focused instanceof HTMLElement && container.contains(focused)
@@ -151,6 +169,7 @@ export function displayGroups(
     if (group.id !== null && !selected) {
       const edit = textElement("button", "group-action", "编辑分类");
       edit.type = "button";
+      edit.setAttribute("aria-haspopup", "dialog");
       edit.setAttribute("aria-label", `编辑分类 ${group.name}`);
       edit.dataset.editCategory = group.id;
       edit.dataset.focusKey = `category:${group.id}`;

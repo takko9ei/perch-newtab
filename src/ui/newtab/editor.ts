@@ -87,8 +87,19 @@ export function createEditor(
     if (selection?.kind === "bookmark" && dialog.open) {
       updateCategories(category.value);
     }
-    up.disabled = busy || !orderAnchor(-1);
-    down.disabled = busy || !orderAnchor(1);
+    if (!busy) {
+      const focused = document.activeElement;
+      up.disabled = !orderAnchor(-1);
+      down.disabled = !orderAnchor(1);
+      if (
+        (focused === up && up.disabled) ||
+        (focused === down && down.disabled)
+      ) {
+        if (!up.disabled) up.focus();
+        else if (!down.disabled) down.focus();
+        else name.focus();
+      }
+    }
     resetIcon.disabled = busy || !currentIcon();
   }
 
@@ -151,10 +162,28 @@ export function createEditor(
     for (const button of [save, cancel, remove, back, confirmRemove]) {
       button.disabled = value;
     }
+    for (const button of [up, down]) {
+      if (value) button.setAttribute("aria-disabled", "true");
+      else button.removeAttribute("aria-disabled");
+    }
     update();
   }
 
+  function restoreControl(focused: Element | null) {
+    if (
+      !dialog.open ||
+      (document.activeElement !== document.body &&
+        document.activeElement !== dialog)
+    ) {
+      return;
+    }
+    if (focused instanceof HTMLElement && dialog.contains(focused)) {
+      focused.focus();
+    }
+  }
+
   async function run(command: Command, closeOnSuccess: boolean) {
+    const focused = document.activeElement;
     const feedback = removeForm.hidden ? status : removeStatus;
     feedback.textContent = "正在保存…";
     setBusy(true);
@@ -167,6 +196,7 @@ export function createEditor(
     } else {
       feedback.textContent = "已更新顺序。";
     }
+    restoreControl(focused);
   }
 
   function saveCommand(current: Selection): Command | undefined {
@@ -244,6 +274,7 @@ export function createEditor(
   name.addEventListener("change", previewIcon);
   url.addEventListener("change", previewIcon);
   resetIcon.addEventListener("click", () => {
+    if (document.activeElement === resetIcon) iconFile.focus();
     iconOverride = null;
     iconFile.value = "";
     previewIcon();
@@ -253,6 +284,7 @@ export function createEditor(
   iconFile.addEventListener("change", async () => {
     const file = iconFile.files?.[0];
     if (!file) return;
+    const focused = document.activeElement;
     iconFile.value = "";
     setBusy(true);
     try {
@@ -271,6 +303,7 @@ export function createEditor(
       status.textContent = "无法读取图标文件，请重新选择。";
     } finally {
       setBusy(false);
+      restoreControl(focused);
     }
   });
   cancel.addEventListener("click", () => dialog.close());
@@ -279,7 +312,13 @@ export function createEditor(
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
-    if (selection) restoreFocus(sourceKey, selection.kind);
+    const focused = document.activeElement;
+    if (
+      selection &&
+      (!focused || focused === document.body || dialog.contains(focused))
+    ) {
+      restoreFocus(sourceKey, selection.kind);
+    }
     selection = undefined;
   });
   form.addEventListener("submit", (event) => {

@@ -1,7 +1,11 @@
-import { expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, expect, test, vi } from "vitest";
+import { makeCustomIcon } from "../src/domain/custom-icon";
 import { createDefaultState } from "../src/domain/state";
 import type { PerchState } from "../src/domain/state";
 import { createStateStore } from "../src/storage/state-store";
+
+afterEach(() => vi.unstubAllGlobals());
 
 function add(id: string) {
   return {
@@ -128,6 +132,51 @@ test("写入失败和并发删除冲突均不阻塞后续命令", async () => {
     { ok: true, state: { revision: 3, bookmarks: [{ id: "fresh" }] } },
   ]);
   expect(storage.current()).toEqual(results[4].ok && results[4].state);
+});
+
+test("自定义图标通过解码后才替换，普通编辑保留图标并可恢复默认", async () => {
+  const png = readFileSync(
+    new URL("../public/icons/icon-32.png", import.meta.url),
+  );
+  const icon = makeCustomIcon(png)!;
+  const corruptIcon = makeCustomIcon(png.subarray(0, 8))!;
+  const close = vi.fn();
+  const decode = vi
+    .fn()
+    .mockResolvedValueOnce({ close })
+    .mockRejectedValueOnce(new Error("Invalid image"));
+  vi.stubGlobal("createImageBitmap", decode);
+  const storage = memoryStorage(createDefaultState());
+  const store = createStateStore(storage);
+  const added = await store.execute({
+    ...add("a"),
+    bookmark: { ...add("a").bookmark, icon },
+  });
+  expect(added).toMatchObject({ ok: true, state: { bookmarks: [{ icon }] } });
+  expect(close).toHaveBeenCalledOnce();
+
+  const edit = { type: "edit-bookmark", id: "a" };
+  const renamed = await store.execute({
+    ...edit,
+    changes: { title: "新名称" },
+  });
+  expect(renamed).toMatchObject({
+    ok: true,
+    state: { revision: 2, bookmarks: [{ title: "新名称", icon }] },
+  });
+  await expect(
+    store.execute({ ...edit, changes: { icon: corruptIcon } }),
+  ).resolves.toMatchObject({ ok: false, code: "invalid-input" });
+  expect(storage.current()).toEqual(renamed.ok && renamed.state);
+  expect(storage.write).toHaveBeenCalledTimes(2);
+
+  const reset = await store.execute({ ...edit, changes: { icon: null } });
+  expect(reset).toMatchObject({
+    ok: true,
+    state: { revision: 3, bookmarks: [{ title: "新名称" }] },
+  });
+  expect(reset.ok && reset.state.bookmarks[0]).not.toHaveProperty("icon");
+  expect(decode).toHaveBeenCalledTimes(2);
 });
 
 test.each([

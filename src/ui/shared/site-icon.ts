@@ -2,7 +2,7 @@ import { readFavicon } from "../../chrome/favicon-api";
 import { parseBookmarkUrl } from "../../domain/state";
 import type { Bookmark } from "../../domain/state";
 
-export function displaySiteIcon(
+export function prepareSiteIcon(
   element: HTMLElement,
   { title, url, icon }: Pick<Bookmark, "title" | "url" | "icon">,
 ) {
@@ -31,10 +31,17 @@ export function displaySiteIcon(
     return true;
   }
 
-  void (async () => {
+  return async () => {
     if (icon && (await display(icon.dataUrl))) return;
     if (element.firstChild === placeholder && hostname) {
       await display(await readFavicon(url));
     }
-  })();
+  };
+}
+
+export function displaySiteIcon(
+  element: HTMLElement,
+  bookmark: Pick<Bookmark, "title" | "url" | "icon">,
+) {
+  void prepareSiteIcon(element, bookmark)();
 }

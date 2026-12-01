@@ -22,6 +22,7 @@ const searchToggle =
   document.querySelector<HTMLButtonElement>("#search-toggle")!;
 const searchField = document.querySelector<HTMLElement>("#search-field")!;
 const query = document.querySelector<HTMLInputElement>("#query")!;
+const searchStatus = document.querySelector<HTMLElement>("#search-status")!;
 let state: PerchState | undefined;
 let renderAfterDrag = false;
 
@@ -65,7 +66,10 @@ function render() {
     query.value,
     management.selection,
   );
-  management.updateVisible(visible, Boolean(query.value.trim()));
+  const filtered = Boolean(query.value.trim());
+  management.updateVisible(visible, filtered);
+  const summary = filtered ? `找到 ${visible.length} 条收藏。` : "";
+  if (searchStatus.textContent !== summary) searchStatus.textContent = summary;
 }
 
 function receive(result: StateResult) {

@@ -13,12 +13,33 @@
         <h1>perch-newtab</h1>
         <div class="tools header-actions">
           <div id="browse-actions" class="tools">
-            <button id="add-category" type="button" disabled>新建分类</button>
-            <button id="add-bookmark" class="outlined" type="button" disabled>
+            <button
+              id="add-category"
+              type="button"
+              aria-haspopup="dialog"
+              disabled
+            >
+              新建分类
+            </button>
+            <button
+              id="add-bookmark"
+              class="outlined"
+              type="button"
+              aria-haspopup="dialog"
+              disabled
+            >
               添加收藏
             </button>
           </div>
-          <button id="manage-toggle" type="button" disabled>管理收藏</button>
+          <button
+            id="manage-toggle"
+            type="button"
+            aria-controls="manage-tools"
+            aria-expanded="false"
+            disabled
+          >
+            管理收藏
+          </button>
         </div>
       </header>
 
@@ -39,12 +60,52 @@
             移动到分类
           </button>
         </div>
-        <button id="delete-selected" type="button">删除所选</button>
-        <button id="add-many" class="outlined" type="button">批量添加</button>
+        <button id="delete-selected" type="button" aria-haspopup="dialog">
+          删除所选
+        </button>
+        <button
+          id="add-many"
+          class="outlined"
+          type="button"
+          aria-haspopup="dialog"
+        >
+          批量添加
+        </button>
       </section>
 
       <div id="status" class="status" role="status"></div>
       <button id="retry" type="button" hidden>重试读取</button>
+
+      <div class="page-tools" id="page-tools" hidden>
+        <button
+          id="search-toggle"
+          type="button"
+          aria-controls="search-field"
+          aria-expanded="false"
+        >
+          搜索收藏
+        </button>
+        <div id="search-field" hidden>
+          <input
+            id="query"
+            type="search"
+            aria-label="按标题、域名或分类搜索"
+            placeholder="标题、域名或分类"
+            autocomplete="off"
+          />
+        </div>
+        <button
+          id="layout-toggle"
+          type="button"
+          aria-controls="layout-settings"
+          aria-expanded="false"
+        >
+          布局
+        </button>
+        <button id="data-tools" type="button" aria-haspopup="dialog">
+          数据管理
+        </button>
+      </div>
 
       <section
         id="layout-settings"
@@ -113,39 +174,9 @@
         <p id="layout-status" class="status" role="status"></p>
       </section>
 
+      <p id="search-status" class="visually-hidden" role="status"></p>
       <p id="empty" class="empty" hidden></p>
       <div id="groups" class="groups"></div>
-
-      <footer class="page-footer" id="page-tools" hidden>
-        <button
-          id="search-toggle"
-          type="button"
-          aria-controls="search-field"
-          aria-expanded="false"
-        >
-          搜索收藏
-        </button>
-        <div id="search-field" hidden>
-          <input
-            id="query"
-            type="search"
-            aria-label="按标题、域名或分类搜索"
-            placeholder="标题、域名或分类"
-            autocomplete="off"
-          />
-        </div>
-        <button
-          id="layout-toggle"
-          type="button"
-          aria-controls="layout-settings"
-          aria-expanded="false"
-        >
-          布局
-        </button>
-        <button id="data-tools" type="button" aria-haspopup="dialog">
-          数据管理
-        </button>
-      </footer>
     </main>
 
     <dialog id="data-dialog" aria-labelledby="data-title">
@@ -189,7 +220,11 @@
       </form>
     </dialog>
 
-    <dialog id="bulk-delete" aria-labelledby="bulk-delete-title">
+    <dialog
+      id="bulk-delete"
+      aria-labelledby="bulk-delete-title"
+      aria-describedby="bulk-delete-message"
+    >
       <h2 id="bulk-delete-title">删除所选收藏</h2>
       <p id="bulk-delete-message"></p>
       <p id="bulk-delete-status" class="status" role="status"></p>

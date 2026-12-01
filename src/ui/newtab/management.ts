@@ -55,6 +55,7 @@ export function createManagement(
     toolbar.hidden = !active;
     browse.hidden = active;
     toggle.textContent = active ? "退出管理" : "管理收藏";
+    toggle.setAttribute("aria-expanded", String(active));
   }
 
   function updateControls() {
@@ -180,8 +181,10 @@ export function createManagement(
         .map((text) => ({ id: crypto.randomUUID(), text }));
     }
     busy = links.disabled = addApply.disabled = addClose.disabled = true;
+    updateControls();
     const result = await execute({ type: "add-bookmarks", rows, mode });
     busy = links.disabled = addApply.disabled = addClose.disabled = false;
+    updateControls();
     if (!result.ok || !result.batch) {
       addStatus.textContent = result.ok ? "暂时无法检查链接。" : result.message;
       addApply.focus();

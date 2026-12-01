@@ -54,7 +54,7 @@ function receive(result: StateResult) {
   }
   if (state && result.state.revision <= state.revision) return;
   state = result.state;
-  displayCategoryOptions(category, state.categories);
+  displayCategoryOptions(category, state.categories, category.value);
   updateIcon();
   updateSave();
 }
@@ -102,6 +102,12 @@ form.addEventListener("submit", async (event) => {
         if (latest.ok) updateSave();
       });
     }
+  }
+  if (
+    document.activeElement === document.body ||
+    document.activeElement?.matches("#save-page :disabled")
+  ) {
+    (save.disabled ? management : save).focus();
   }
 });
 

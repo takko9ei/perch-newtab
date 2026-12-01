@@ -44,7 +44,8 @@ button:hover:not(:disabled) {
   text-underline-offset: 0.2em;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }
@@ -52,6 +53,15 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .outlined {
@@ -326,15 +336,15 @@ h1 {
   background: color-mix(in srgb, var(--color-divider) 20%, transparent);
 }
 
-.page-footer {
+.page-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-2);
 }
 
-.page-footer button {
+.page-tools button {
   color: var(--color-muted);
 }
 
