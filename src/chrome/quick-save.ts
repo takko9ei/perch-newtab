@@ -9,7 +9,6 @@ import type { StateResult } from "../domain/state";
 interface Tab {
   url?: string;
   title?: string;
-  favIconUrl?: string;
 }
 
 type MenuContext =
@@ -68,13 +67,7 @@ function pageDetails(rawUrl?: string, rawTitle?: string) {
 
 export async function readCurrentPage() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const page = pageDetails(tab?.url, tab?.title);
-  if (!page) return;
-  const icon = tab?.favIconUrl;
-  const favicon = icon?.startsWith("data:image/")
-    ? icon
-    : parseBookmarkUrl(icon)?.href;
-  return { ...page, favicon };
+  return pageDetails(tab?.url, tab?.title);
 }
 
 export async function openManagement(): Promise<void> {

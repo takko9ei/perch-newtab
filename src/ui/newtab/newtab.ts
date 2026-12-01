@@ -2,6 +2,7 @@ import { stateClient } from "../../chrome/state-api";
 import type { Command } from "../../domain/commands";
 import { defaultLayout, stateFailure } from "../../domain/state";
 import type { PerchState, StateResult } from "../../domain/state";
+import { attachDataTools } from "./data-tools";
 import { attachBookmarkDrag } from "./drag";
 import { createEditor } from "./editor";
 import { displayGroups, focusGroupControl } from "./groups";
@@ -13,7 +14,7 @@ const addBookmark = document.querySelector<HTMLButtonElement>("#add-bookmark")!;
 const addCategory = document.querySelector<HTMLButtonElement>("#add-category")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const retry = document.querySelector<HTMLButtonElement>("#retry")!;
-const searchTools = document.querySelector<HTMLElement>("#search-tools")!;
+const pageTools = document.querySelector<HTMLElement>("#page-tools")!;
 const searchToggle =
   document.querySelector<HTMLButtonElement>("#search-toggle")!;
 const searchField = document.querySelector<HTMLElement>("#search-field")!;
@@ -47,6 +48,7 @@ const drag = attachBookmarkDrag(
   },
 );
 const management = createManagement(groups, status, execute, render);
+attachDataTools(execute);
 
 function render() {
   if (!state) return;
@@ -79,7 +81,7 @@ function receive(result: StateResult) {
   state = result.state;
   addBookmark.disabled = false;
   addCategory.disabled = false;
-  searchTools.hidden = false;
+  pageTools.hidden = false;
   management.updateCategories(state.categories);
   render();
   editor.update();

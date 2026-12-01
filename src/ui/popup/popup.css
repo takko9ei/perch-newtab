@@ -1,4 +1,5 @@
 @import "../shared/tokens.css";
+@import "../shared/site-icon.css";
 
 :root {
   color: var(--color-text);
@@ -40,6 +41,7 @@ footer {
 }
 
 .current-page {
+  --icon-size: 20px;
   margin-block: var(--space-2);
 }
 

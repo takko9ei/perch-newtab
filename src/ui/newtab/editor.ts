@@ -1,5 +1,11 @@
 import type { Command, Position } from "../../domain/commands";
 import {
+  canDecodeIcon,
+  makeCustomIcon,
+  maxIconBytes,
+} from "../../domain/custom-icon";
+import type { CustomIcon } from "../../domain/custom-icon";
+import {
   maxCategoryNameLength,
   maxTitleLength,
   maxUrlLength,
@@ -11,6 +17,7 @@ import type {
   StateResult,
 } from "../../domain/state";
 import { displayCategoryOptions } from "../shared/categories";
+import { displaySiteIcon } from "../shared/site-icon";
 
 type Selection =
   | { kind: "bookmark"; original: Bookmark | null }
@@ -31,6 +38,9 @@ export function createEditor(
     document.querySelector<HTMLElement>("#bookmark-fields")!;
   const url = document.querySelector<HTMLInputElement>("#url")!;
   const category = document.querySelector<HTMLSelectElement>("#category")!;
+  const iconPreview = document.querySelector<HTMLElement>("#editor-icon")!;
+  const iconFile = document.querySelector<HTMLInputElement>("#custom-icon")!;
+  const resetIcon = document.querySelector<HTMLButtonElement>("#reset-icon")!;
   const orderTools = document.querySelector<HTMLElement>("#order-tools")!;
   const up = document.querySelector<HTMLButtonElement>("#move-up")!;
   const down = document.querySelector<HTMLButtonElement>("#move-down")!;
@@ -46,6 +56,7 @@ export function createEditor(
   let selection: Selection | undefined;
   let sourceKey: string | undefined;
   let busy = false;
+  let iconOverride: CustomIcon | null | undefined;
 
   url.maxLength = maxUrlLength;
 
@@ -78,6 +89,24 @@ export function createEditor(
     }
     up.disabled = busy || !orderAnchor(-1);
     down.disabled = busy || !orderAnchor(1);
+    resetIcon.disabled = busy || !currentIcon();
+  }
+
+  function currentIcon() {
+    if (iconOverride !== undefined) return iconOverride ?? undefined;
+    return selection?.kind === "bookmark"
+      ? selection.original?.icon
+      : undefined;
+  }
+
+  function previewIcon() {
+    if (selection?.kind === "bookmark") {
+      displaySiteIcon(iconPreview, {
+        title: name.value,
+        url: url.value,
+        icon: currentIcon(),
+      });
+    }
   }
 
   function editHeading(): string {
@@ -99,6 +128,9 @@ export function createEditor(
     bookmarkFields.hidden = !isBookmark;
     url.disabled = !isBookmark;
     url.value = isBookmark ? (next.original?.url ?? "") : "";
+    iconOverride = undefined;
+    iconFile.value = "";
+    previewIcon();
     if (isBookmark) updateCategories(next.original?.categoryId ?? "");
     orderTools.hidden = !next.original;
     remove.hidden = !next.original;
@@ -115,6 +147,7 @@ export function createEditor(
     name.readOnly = value;
     url.readOnly = value;
     category.disabled = value;
+    iconFile.disabled = value;
     for (const button of [save, cancel, remove, back, confirmRemove]) {
       button.disabled = value;
     }
@@ -164,17 +197,19 @@ export function createEditor(
           title: name.value,
           url: url.value,
           categoryId,
+          ...(iconOverride && { icon: iconOverride }),
         },
       };
     }
 
-    const changes: Partial<Omit<Bookmark, "id">> = {};
+    const changes: Extract<Command, { type: "edit-bookmark" }>["changes"] = {};
     if (name.value.trim() !== current.original.title.trim())
       changes.title = name.value;
     if (url.value.trim() !== current.original.url.trim())
       changes.url = url.value;
     if (categoryId !== current.original.categoryId)
       changes.categoryId = categoryId;
+    if (iconOverride !== undefined) changes.icon = iconOverride;
     if (Object.keys(changes).length) {
       return { type: "edit-bookmark", id: current.original.id, changes };
     }
@@ -206,6 +241,38 @@ export function createEditor(
 
   up.addEventListener("click", () => move(-1));
   down.addEventListener("click", () => move(1));
+  name.addEventListener("change", previewIcon);
+  url.addEventListener("change", previewIcon);
+  resetIcon.addEventListener("click", () => {
+    iconOverride = null;
+    iconFile.value = "";
+    previewIcon();
+    update();
+    status.textContent = "保存后将恢复默认图标。";
+  });
+  iconFile.addEventListener("change", async () => {
+    const file = iconFile.files?.[0];
+    if (!file) return;
+    iconFile.value = "";
+    setBusy(true);
+    try {
+      const icon =
+        file.size <= maxIconBytes &&
+        makeCustomIcon(new Uint8Array(await file.arrayBuffer()));
+      if (!icon || !(await canDecodeIcon(icon))) {
+        status.textContent =
+          "请选择 256 KB 以内且可读取的 PNG、JPEG 或 WebP 图片。";
+        return;
+      }
+      iconOverride = icon;
+      previewIcon();
+      status.textContent = `已选择「${file.name}」，保存后生效。`;
+    } catch {
+      status.textContent = "无法读取图标文件，请重新选择。";
+    } finally {
+      setBusy(false);
+    }
+  });
   cancel.addEventListener("click", () => dialog.close());
   dialog.addEventListener("cancel", (event) => {
     if (busy) event.preventDefault();

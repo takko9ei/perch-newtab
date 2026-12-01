@@ -1,3 +1,9 @@
+import { maxBackupBytes } from "./backup";
+import type { BackupFormat } from "./backup";
+import { isCustomIcon } from "./custom-icon";
+import type { CustomIcon } from "./custom-icon";
+import { duplicateMessage, findDuplicateMessage } from "./duplicates";
+import { mergeBackup } from "./import-backup";
 import {
   isId,
   isLayout,
@@ -10,7 +16,15 @@ import {
   PerchError,
   uncategorized,
 } from "./state";
-import type { BatchReport, Bookmark, Layout, PerchState } from "./state";
+import type {
+  BatchReport,
+  Bookmark,
+  ImportReport,
+  Layout,
+  PerchState,
+} from "./state";
+
+export { findDuplicateMessage } from "./duplicates";
 
 export type Position = { id: string; side: "before" | "after" } | null;
 
@@ -31,7 +45,9 @@ export type Command =
   | {
       type: "edit-bookmark";
       id: string;
-      changes: Partial<Omit<Bookmark, "id">>;
+      changes: Partial<Omit<Bookmark, "id" | "icon">> & {
+        icon?: CustomIcon | null;
+      };
     }
   | { type: "delete-bookmark"; id: string }
   | {
@@ -44,7 +60,8 @@ export type Command =
   | { type: "rename-category"; id: string; name: string }
   | { type: "delete-category"; id: string }
   | { type: "move-category"; id: string; position: Position }
-  | { type: "set-layout"; layout: Layout };
+  | { type: "set-layout"; layout: Layout }
+  | { type: "import-backup"; format: BackupFormat; text: string };
 
 function invalidCommand(): never {
   throw new PerchError("invalid-input", "操作内容无效。");
@@ -86,23 +103,16 @@ function readUrl(value: unknown): URL {
   return url;
 }
 
-function duplicateMessage(state: PerchState, bookmark: Bookmark): string {
-  const category = state.categories.find(
-    ({ id }) => id === bookmark.categoryId,
-  );
-  return `已收藏「${bookmark.title}」（分类：${category?.name ?? uncategorized}）。`;
-}
-
-export function findDuplicateMessage(
-  state: PerchState,
-  url: string,
-): string | undefined {
-  const href = parseBookmarkUrl(url)?.href;
-  if (!href) return;
-  const existing = state.bookmarks.find(
-    (entry) => new URL(entry.url).href === href,
-  );
-  return existing && duplicateMessage(state, existing);
+function readIcon(value: unknown, iconsToVerify: Set<CustomIcon>): CustomIcon {
+  if (!isCustomIcon(value)) {
+    throw new PerchError(
+      "invalid-input",
+      "图标须为 256 KB 以内的 PNG、JPEG 或 WebP 图片。",
+    );
+  }
+  const icon: CustomIcon = { source: value.source, dataUrl: value.dataUrl };
+  iconsToVerify.add(icon);
+  return icon;
 }
 
 function selectedIds(state: PerchState, value: unknown): Set<string> {
@@ -243,6 +253,7 @@ function changeBookmark(
   state: PerchState,
   bookmark: Bookmark,
   changes: Record<string, unknown>,
+  iconsToVerify: Set<CustomIcon>,
 ): PerchState {
   const updated = {
     ...bookmark,
@@ -256,6 +267,10 @@ function changeBookmark(
       ? readCategoryId(state, changes.categoryId)
       : bookmark.categoryId,
   };
+  if (Object.hasOwn(changes, "icon")) {
+    if (changes.icon === null) delete updated.icon;
+    else updated.icon = readIcon(changes.icon, iconsToVerify);
+  }
 
   const bookmarks =
     updated.categoryId === bookmark.categoryId
@@ -273,6 +288,7 @@ function changeBookmark(
 function apply(
   state: PerchState,
   command: Record<string, unknown>,
+  iconsToVerify: Set<CustomIcon>,
 ): PerchState {
   switch (command.type) {
     case "add-bookmark":
@@ -296,6 +312,9 @@ function apply(
             title,
             url,
             categoryId: readCategoryId(state, bookmark.categoryId),
+            ...(bookmark.icon !== undefined && {
+              icon: readIcon(bookmark.icon, iconsToVerify),
+            }),
           },
         ],
       };
@@ -303,7 +322,7 @@ function apply(
     case "edit-bookmark": {
       const bookmark = findItem(state.bookmarks, command.id);
       if (!isRecord(command.changes)) invalidCommand();
-      return changeBookmark(state, bookmark, command.changes);
+      return changeBookmark(state, bookmark, command.changes, iconsToVerify);
     }
     case "delete-bookmark": {
       const bookmark = findItem(state.bookmarks, command.id);
@@ -414,7 +433,12 @@ export function applyCommand(state: PerchState, command: unknown): PerchState {
 export function evaluateCommand(
   state: PerchState,
   command: unknown,
-): { state: PerchState; batch?: BatchReport } {
+): {
+  state: PerchState;
+  batch?: BatchReport;
+  importReport?: ImportReport;
+  iconsToVerify?: Set<CustomIcon>;
+} {
   if (!isRecord(command)) invalidCommand();
   if (command.type === "add-bookmarks") {
     const result = addBookmarks(state, command);
@@ -424,7 +448,33 @@ export function evaluateCommand(
       state: migrate({ ...result.state, revision: state.revision + 1 }),
     };
   }
+  const iconsToVerify = new Set<CustomIcon>();
+  if (command.type === "import-backup") {
+    const { format, text } = command;
+    if ((format !== "json" && format !== "html") || typeof text !== "string") {
+      invalidCommand();
+    }
+    if (
+      text.length > maxBackupBytes ||
+      new TextEncoder().encode(text).length > maxBackupBytes
+    ) {
+      throw new PerchError("invalid-input", "导入文件须在 10 MB 以内。");
+    }
+    const result = mergeBackup(state, format, text, iconsToVerify);
+    return {
+      ...result,
+      state:
+        result.state === state
+          ? state
+          : migrate({ ...result.state, revision: state.revision + 1 }),
+      iconsToVerify,
+    };
+  }
   return {
-    state: migrate({ ...apply(state, command), revision: state.revision + 1 }),
+    state: migrate({
+      ...apply(state, command, iconsToVerify),
+      revision: state.revision + 1,
+    }),
+    iconsToVerify,
   };
 }

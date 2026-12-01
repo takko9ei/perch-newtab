@@ -2,6 +2,7 @@ import { isRecord, migrate, stateFailure } from "../domain/state";
 import type { Command } from "../domain/commands";
 import type { PerchState, StateResult } from "../domain/state";
 import type { SnapshotStorage } from "../storage/state-store";
+import { readLocal, writeLocal } from "./local-storage";
 
 const storageKey = "perchState";
 
@@ -15,10 +16,6 @@ type StorageListener = (
 
 declare const chrome: {
   storage: {
-    local: {
-      get(key: string): Promise<Record<string, unknown>>;
-      set(items: Record<string, unknown>): Promise<void>;
-    };
     onChanged: {
       addListener(listener: StorageListener): void;
       removeListener(listener: StorageListener): void;
@@ -39,12 +36,9 @@ declare const chrome: {
 };
 
 export const snapshotStorage: SnapshotStorage = {
-  async read() {
-    const snapshot = await chrome.storage.local.get(storageKey);
-    return snapshot[storageKey];
-  },
+  read: () => readLocal(storageKey),
   write(state: PerchState) {
-    return chrome.storage.local.set({ [storageKey]: state });
+    return writeLocal(storageKey, state);
   },
 };
 

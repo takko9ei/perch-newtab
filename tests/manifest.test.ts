@@ -11,6 +11,7 @@ test("MV3 清单声明两个页面入口和模块 worker", () => {
     "storage",
     "contextMenus",
     "activeTab",
+    "favicon",
   ]);
   expect(manifest).not.toHaveProperty("host_permissions");
   expect(manifest).not.toHaveProperty("content_scripts");

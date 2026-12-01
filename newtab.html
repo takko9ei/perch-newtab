@@ -48,7 +48,7 @@
       <p id="empty" class="empty" hidden></p>
       <div id="groups"></div>
 
-      <footer class="page-footer" id="search-tools" hidden>
+      <footer class="page-footer" id="page-tools" hidden>
         <button
           id="search-toggle"
           type="button"
@@ -66,8 +66,52 @@
             autocomplete="off"
           />
         </div>
+        <button id="data-tools" type="button" aria-haspopup="dialog">
+          数据管理
+        </button>
       </footer>
     </main>
+
+    <dialog id="data-dialog" aria-labelledby="data-title">
+      <h2 id="data-title">数据管理</h2>
+      <button id="export-backup" class="outlined" type="button">
+        导出 JSON 备份
+      </button>
+      <form id="import-backup">
+        <label class="field">
+          导入格式
+          <select id="import-format">
+            <option value="json">JSON 备份</option>
+            <option value="html">Chrome 书签 HTML</option>
+          </select>
+        </label>
+        <label class="field">
+          选择文件
+          <input
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+            required
+          />
+        </label>
+        <p id="import-policy" class="field">
+          导入将合并收藏，跳过重复网址。JSON 备份中的布局偏好会覆盖当前布局。
+        </p>
+        <p id="data-status" class="status" role="status"></p>
+        <div class="dialog-actions">
+          <button id="close-data" type="button">关闭</button>
+          <button
+            id="confirm-import"
+            class="outlined"
+            type="submit"
+            aria-describedby="import-policy"
+            disabled
+          >
+            合并导入
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="bulk-delete" aria-labelledby="bulk-delete-title">
       <h2 id="bulk-delete-title">删除所选收藏</h2>
@@ -125,6 +169,20 @@
             分类
             <select id="category"></select>
           </label>
+          <div class="tools icon-tools">
+            <span id="editor-icon" aria-hidden="true"></span>
+            <label class="field">
+              自定义图标
+              <input
+                id="custom-icon"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                aria-describedby="icon-hint"
+              />
+            </label>
+            <button id="reset-icon" type="button" disabled>恢复默认图标</button>
+          </div>
+          <p id="icon-hint" class="field">PNG、JPEG 或 WebP，最大 256 KB。</p>
         </div>
         <div id="order-tools" class="tools order-tools" hidden>
           <button id="move-up" type="button">上移</button>

@@ -1,5 +1,6 @@
 import { evaluateCommand } from "../domain/commands";
-import { isRecord, migrate, stateFailure } from "../domain/state";
+import { verifyCustomIcons } from "../domain/custom-icon";
+import { isRecord, migrate, PerchError, stateFailure } from "../domain/state";
 import type { PerchState, StateResult } from "../domain/state";
 
 export interface SnapshotStorage {
@@ -43,7 +44,13 @@ export function createStateStore(storage: SnapshotStorage) {
     execute: (command: unknown) =>
       enqueue(async () => {
         const state = migrate(await storage.read());
-        const next = evaluateCommand(state, command);
+        const { iconsToVerify, ...next } = evaluateCommand(state, command);
+        if (iconsToVerify?.size && !(await verifyCustomIcons(iconsToVerify))) {
+          throw new PerchError(
+            "invalid-input",
+            "无法读取自定义图标，数据未保存。",
+          );
+        }
         if (next.state !== state) await storage.write(next.state);
         return next;
       }),

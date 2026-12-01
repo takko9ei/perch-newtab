@@ -4,15 +4,16 @@ import {
   unsupportedPage,
 } from "../../chrome/quick-save";
 import { stateClient } from "../../chrome/state-api";
-import { findDuplicateMessage } from "../../domain/commands";
-import { maxTitleLength } from "../../domain/state";
+import { findDuplicateMessage } from "../../domain/duplicates";
+import { maxTitleLength, parseBookmarkUrl } from "../../domain/state";
 import type { PerchState, StateResult } from "../../domain/state";
 import { displayCategoryOptions } from "../shared/categories";
+import { displaySiteIcon } from "../shared/site-icon";
 
 const heading = document.querySelector("#popup-title")!;
 const pageRow = document.querySelector<HTMLElement>("#current-page")!;
 const pageUrl = document.querySelector<HTMLElement>("#page-url")!;
-const icon = document.querySelector<HTMLImageElement>("#page-icon")!;
+const icon = document.querySelector<HTMLElement>("#page-icon")!;
 const form = document.querySelector<HTMLFormElement>("#save-page")!;
 const title = document.querySelector<HTMLInputElement>("#page-title")!;
 const category = document.querySelector<HTMLSelectElement>("#page-category")!;
@@ -27,6 +28,17 @@ let state: PerchState | undefined;
 let page: Awaited<ReturnType<typeof readCurrentPage>>;
 let busy = false;
 let saved = false;
+let displayedIcon: string | undefined;
+
+function updateIcon() {
+  if (!page) return;
+  const custom = state?.bookmarks.find(
+    ({ url, icon }) => icon && parseBookmarkUrl(url)?.href === page?.url,
+  )?.icon;
+  if (icon.childElementCount && custom?.dataUrl === displayedIcon) return;
+  displayedIcon = custom?.dataUrl;
+  displaySiteIcon(icon, { ...page, icon: custom });
+}
 
 function updateSave() {
   const duplicate = state && page && findDuplicateMessage(state, page.url);
@@ -43,6 +55,7 @@ function receive(result: StateResult) {
   if (state && result.state.revision <= state.revision) return;
   state = result.state;
   displayCategoryOptions(category, state.categories);
+  updateIcon();
   updateSave();
 }
 
@@ -56,12 +69,7 @@ async function initialize() {
 
   pageUrl.textContent = pageUrl.title = page.url;
   pageRow.hidden = false;
-  if (page.favicon) {
-    icon.addEventListener("load", () => {
-      icon.hidden = false;
-    });
-    icon.src = page.favicon;
-  }
+  updateIcon();
   title.value = page.title;
   title.maxLength = maxTitleLength;
   form.hidden = false;

@@ -1,5 +1,6 @@
 import type { Bookmark, PerchState } from "../../domain/state";
 import { uncategorized } from "../../domain/state";
+import { displaySiteIcon } from "../shared/site-icon";
 
 function textElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -21,9 +22,8 @@ function bookmarkItem(
   row.className = "bookmark";
   row.dataset.bookmarkId = bookmark.id;
 
-  const initial = Array.from(host || bookmark.title)[0].toLocaleUpperCase();
-  const icon = textElement("span", "site-icon", initial);
-  icon.setAttribute("aria-hidden", "true");
+  const icon = document.createElement("span");
+  displaySiteIcon(icon, bookmark);
   const details = document.createElement("span");
   details.className = "site-details";
   details.append(
@@ -129,7 +129,7 @@ export function displayGroups(
     if (items.length) {
       const list = document.createElement("ul");
       list.className = "links";
-      list.append(...items);
+      for (const item of items) list.append(item);
       section.append(list);
     } else if (state.bookmarks.length > 0) {
       section.append(textElement("p", "group-empty", "暂无收藏"));

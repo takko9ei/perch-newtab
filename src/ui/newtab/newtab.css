@@ -1,4 +1,5 @@
 @import "../shared/tokens.css";
+@import "../shared/site-icon.css";
 
 :root {
   color: var(--color-text);
@@ -231,21 +232,8 @@ h1 {
   text-underline-offset: 0.2em;
 }
 
-.site-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--icon-size, 24px);
-  height: var(--icon-size, 24px);
+.bookmark .site-icon {
   margin-block-start: 0.125rem;
-  border-radius: 3px;
-  background: color-mix(
-    in srgb,
-    var(--color-divider) 62%,
-    var(--color-background)
-  );
-  color: var(--color-accent);
-  font: 650 calc(var(--icon-size, 24px) * 0.55) / 1 var(--font-body);
 }
 
 .site-details {
@@ -396,6 +384,15 @@ dialog h2 {
 
 .order-tools {
   margin-block-start: var(--space-2);
+}
+
+.icon-tools {
+  gap: var(--space-2);
+}
+
+.icon-tools .field {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .dialog-actions {

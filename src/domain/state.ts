@@ -1,3 +1,6 @@
+import { isCustomIcon } from "./custom-icon";
+import type { CustomIcon } from "./custom-icon";
+
 export const schemaVersion = 1;
 export const maxTitleLength = 120;
 export const maxCategoryNameLength = 80;
@@ -13,6 +16,7 @@ export interface Bookmark {
   title: string;
   url: string;
   categoryId: string | null;
+  icon?: CustomIcon;
 }
 
 export interface Layout {
@@ -40,6 +44,13 @@ export interface BatchReport {
   validCount: number;
   addedCount: number;
   issues: { line: number; kind: "invalid" | "duplicate"; message: string }[];
+}
+
+export interface ImportReport {
+  imported: number;
+  skipped: number;
+  failed: number;
+  categoriesAdded: number;
 }
 
 export const defaultLayout: Readonly<Layout> = {
@@ -71,7 +82,12 @@ export class PerchError extends Error {
 }
 
 export type StateResult =
-  | { ok: true; state: PerchState; batch?: BatchReport }
+  | {
+      ok: true;
+      state: PerchState;
+      batch?: BatchReport;
+      importReport?: ImportReport;
+    }
   | { ok: false; code: ErrorCode; message: string };
 
 export function stateFailure(
@@ -156,6 +172,7 @@ function validateV1(snapshot: Record<string, unknown>): PerchState {
   }
 
   const categoryIds = new Set<string>();
+  const cleanCategories: Category[] = [];
   for (const category of categories as unknown[]) {
     if (
       !isRecord(category) ||
@@ -166,30 +183,62 @@ function validateV1(snapshot: Record<string, unknown>): PerchState {
       invalidState();
     }
     categoryIds.add(category.id);
+    cleanCategories.push({ id: category.id, name: category.name.trim() });
   }
 
   const ids = new Set(categoryIds);
+  const cleanBookmarks: Bookmark[] = [];
   for (const bookmark of bookmarks as unknown[]) {
+    if (!isRecord(bookmark)) invalidState();
+    const url = parseBookmarkUrl(bookmark.url);
     if (
-      !isRecord(bookmark) ||
       !isId(bookmark.id) ||
       ids.has(bookmark.id) ||
       !isText(bookmark.title, maxTitleLength) ||
-      !parseBookmarkUrl(bookmark.url) ||
+      !url ||
       (bookmark.categoryId !== null &&
-        (!isId(bookmark.categoryId) || !categoryIds.has(bookmark.categoryId)))
+        (!isId(bookmark.categoryId) ||
+          !categoryIds.has(bookmark.categoryId))) ||
+      (bookmark.icon !== undefined && !isCustomIcon(bookmark.icon))
     ) {
       invalidState();
     }
     ids.add(bookmark.id);
+    const { id, title, categoryId, icon } = bookmark;
+    cleanBookmarks.push({
+      id,
+      title: title.trim(),
+      url: url.href,
+      categoryId,
+      ...(icon && { icon: { source: icon.source, dataUrl: icon.dataUrl } }),
+    });
   }
 
+  const {
+    displayMode,
+    iconSize,
+    titleSize,
+    showUrl,
+    columns,
+    density,
+    maxWidth,
+    groupLayout,
+  } = layout;
   return {
     schemaVersion,
     revision,
-    categories,
-    bookmarks,
-    layout,
+    categories: cleanCategories,
+    bookmarks: cleanBookmarks,
+    layout: {
+      displayMode,
+      iconSize,
+      titleSize,
+      showUrl,
+      columns,
+      density,
+      maxWidth,
+      groupLayout,
+    },
   };
 }
 
