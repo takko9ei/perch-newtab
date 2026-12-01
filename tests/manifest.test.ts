@@ -7,7 +7,11 @@ test("MV3 清单声明两个页面入口和模块 worker", () => {
     manifest_version: 3,
     background: { service_worker: "service-worker.js", type: "module" },
   });
-  expect(manifest.permissions).toEqual(["storage"]);
+  expect(manifest.permissions).toEqual([
+    "storage",
+    "contextMenus",
+    "activeTab",
+  ]);
   expect(manifest).not.toHaveProperty("host_permissions");
   expect(manifest).not.toHaveProperty("content_scripts");
 

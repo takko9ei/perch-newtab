@@ -1,4 +1,4 @@
-import { applyCommand } from "../domain/commands";
+import { evaluateCommand } from "../domain/commands";
 import { isRecord, migrate, stateFailure } from "../domain/state";
 import type { PerchState, StateResult } from "../domain/state";
 
@@ -10,10 +10,12 @@ export interface SnapshotStorage {
 export function createStateStore(storage: SnapshotStorage) {
   let pending = Promise.resolve();
 
-  function enqueue(operation: () => Promise<PerchState>): Promise<StateResult> {
+  function enqueue(
+    operation: () => Promise<Omit<Extract<StateResult, { ok: true }>, "ok">>,
+  ): Promise<StateResult> {
     const result = pending.then(async (): Promise<StateResult> => {
       try {
-        return { ok: true, state: await operation() };
+        return { ok: true, ...(await operation()) };
       } catch (error) {
         return stateFailure(error);
       }
@@ -34,15 +36,15 @@ export function createStateStore(storage: SnapshotStorage) {
         ) {
           const upgraded = migrate({ ...state, revision: state.revision + 1 });
           await storage.write(upgraded);
-          return upgraded;
+          return { state: upgraded };
         }
-        return state;
+        return { state };
       }),
     execute: (command: unknown) =>
       enqueue(async () => {
         const state = migrate(await storage.read());
-        const next = applyCommand(state, command);
-        await storage.write(next);
+        const next = evaluateCommand(state, command);
+        if (next.state !== state) await storage.write(next.state);
         return next;
       }),
   };

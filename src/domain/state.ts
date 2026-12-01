@@ -34,6 +34,14 @@ export interface PerchState {
   layout: Layout;
 }
 
+export const uncategorized = "未分类";
+
+export interface BatchReport {
+  validCount: number;
+  addedCount: number;
+  issues: { line: number; kind: "invalid" | "duplicate"; message: string }[];
+}
+
 export const defaultLayout: Readonly<Layout> = {
   displayMode: "leading-icon",
   iconSize: 24,
@@ -47,6 +55,7 @@ export const defaultLayout: Readonly<Layout> = {
 
 export type ErrorCode =
   | "invalid-input"
+  | "duplicate"
   | "conflict"
   | "invalid-state"
   | "unsupported-version"
@@ -62,10 +71,12 @@ export class PerchError extends Error {
 }
 
 export type StateResult =
-  | { ok: true; state: PerchState }
+  | { ok: true; state: PerchState; batch?: BatchReport }
   | { ok: false; code: ErrorCode; message: string };
 
-export function stateFailure(error: unknown): StateResult {
+export function stateFailure(
+  error: unknown,
+): Extract<StateResult, { ok: false }> {
   return error instanceof PerchError
     ? { ok: false, code: error.code, message: error.message }
     : {

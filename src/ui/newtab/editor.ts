@@ -10,7 +10,7 @@ import type {
   PerchState,
   StateResult,
 } from "../../domain/state";
-import { uncategorized } from "./groups";
+import { displayCategoryOptions } from "../shared/categories";
 
 type Selection =
   | { kind: "bookmark"; original: Bookmark | null }
@@ -50,14 +50,7 @@ export function createEditor(
   url.maxLength = maxUrlLength;
 
   function updateCategories(selected: string) {
-    const options = (getState()?.categories ?? []).map(
-      ({ id, name }) => new Option(name, id),
-    );
-    if (selected && !options.some((option) => option.value === selected)) {
-      options.push(new Option("分类已删除，请重新选择", selected));
-    }
-    category.replaceChildren(new Option(uncategorized, ""), ...options);
-    category.value = selected;
+    displayCategoryOptions(category, getState()?.categories ?? [], selected);
   }
 
   function orderedItems() {

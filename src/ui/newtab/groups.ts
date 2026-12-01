@@ -1,6 +1,5 @@
 import type { Bookmark, PerchState } from "../../domain/state";
-
-export const uncategorized = "未分类";
+import { uncategorized } from "../../domain/state";
 
 function textElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -13,17 +12,14 @@ function textElement<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function bookmarkItem(bookmark: Bookmark, host: string): HTMLElement {
+function bookmarkItem(
+  bookmark: Bookmark,
+  host: string,
+  selected?: ReadonlySet<string>,
+): HTMLElement {
   const row = document.createElement("li");
   row.className = "bookmark";
   row.dataset.bookmarkId = bookmark.id;
-
-  const link = document.createElement("a");
-  link.className = "bookmark-link";
-  link.href = bookmark.url;
-  link.title = bookmark.url;
-  link.draggable = false;
-  link.dataset.focusKey = `link:${bookmark.id}`;
 
   const initial = Array.from(host || bookmark.title)[0].toLocaleUpperCase();
   const icon = textElement("span", "site-icon", initial);
@@ -34,19 +30,39 @@ function bookmarkItem(bookmark: Bookmark, host: string): HTMLElement {
     textElement("span", "site-title", bookmark.title),
     textElement("span", "site-domain", host),
   );
-  link.append(icon, details);
+  if (selected) {
+    const label = document.createElement("label");
+    label.className = "bookmark-choice";
+    label.title = bookmark.url;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = selected.has(bookmark.id);
+    checkbox.setAttribute("aria-label", `选择收藏 ${bookmark.title}`);
+    checkbox.dataset.focusKey = `select:${bookmark.id}`;
+    label.append(checkbox, icon, details);
+    row.append(label);
+  } else {
+    const link = document.createElement("a");
+    link.className = "bookmark-link";
+    link.href = bookmark.url;
+    link.title = bookmark.url;
+    link.draggable = false;
+    link.dataset.focusKey = `link:${bookmark.id}`;
+    link.append(icon, details);
 
-  const edit = textElement("button", "item-action", "编辑");
-  edit.type = "button";
-  edit.setAttribute("aria-label", `编辑收藏 ${bookmark.title}`);
-  edit.dataset.editBookmark = bookmark.id;
-  edit.dataset.focusKey = `bookmark:${bookmark.id}`;
+    const edit = textElement("button", "item-action", "编辑");
+    edit.type = "button";
+    edit.setAttribute("aria-label", `编辑收藏 ${bookmark.title}`);
+    edit.dataset.editBookmark = bookmark.id;
+    edit.dataset.focusKey = `bookmark:${bookmark.id}`;
+    row.append(link, edit);
+  }
 
   const grip = textElement("span", "drag-handle", "⠿");
   grip.title = "拖动收藏";
   grip.draggable = true;
   grip.setAttribute("aria-hidden", "true");
-  row.append(link, edit, grip);
+  row.append(grip);
   return row;
 }
 
@@ -55,7 +71,8 @@ export function displayGroups(
   empty: HTMLElement,
   state: PerchState,
   query: string,
-): void {
+  selected?: ReadonlySet<string>,
+): string[] {
   const focused = document.activeElement;
   const focusKey =
     focused instanceof HTMLElement && container.contains(focused)
@@ -63,6 +80,7 @@ export function displayGroups(
       : undefined;
   const fragment = document.createDocumentFragment();
   const matches = new Map<string | null, HTMLElement[]>();
+  const visible: string[] = [];
   const names = new Map(state.categories.map(({ id, name }) => [id, name]));
   const filter = query.trim().toLocaleLowerCase();
 
@@ -79,8 +97,9 @@ export function displayGroups(
     }
 
     const items = matches.get(bookmark.categoryId) ?? [];
-    items.push(bookmarkItem(bookmark, host.replace(/^www\./, "")));
+    items.push(bookmarkItem(bookmark, host.replace(/^www\./, ""), selected));
     matches.set(bookmark.categoryId, items);
+    visible.push(bookmark.id);
   }
 
   const groups = [...state.categories, { id: null, name: uncategorized }];
@@ -97,7 +116,7 @@ export function displayGroups(
     const count = textElement("span", "group-count", String(items.length));
     count.setAttribute("aria-label", `${items.length} 条收藏`);
     header.append(heading, count);
-    if (group.id !== null) {
+    if (group.id !== null && !selected) {
       const edit = textElement("button", "group-action", "编辑分类");
       edit.type = "button";
       edit.setAttribute("aria-label", `编辑分类 ${group.name}`);
@@ -122,9 +141,12 @@ export function displayGroups(
   empty.hidden = filter ? matches.size > 0 : state.bookmarks.length > 0;
   empty.textContent = filter
     ? "没有找到匹配的收藏。"
-    : "还没有收藏。点击「添加收藏」，保存你的第一个网站。";
+    : selected
+      ? "还没有收藏。可以通过「批量添加」保存链接。"
+      : "还没有收藏。点击「添加收藏」，保存你的第一个网站。";
 
   if (focusKey) focusGroupControl(container, focusKey);
+  return visible;
 }
 
 export function focusGroupControl(

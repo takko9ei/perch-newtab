@@ -1,4 +1,7 @@
 import { createStateStore } from "../storage/state-store";
+import { installQuickSave } from "./quick-save";
 import { listenForStateRequests, snapshotStorage } from "./state-api";
 
-listenForStateRequests(createStateStore(snapshotStorage));
+const store = createStateStore(snapshotStorage);
+listenForStateRequests(store);
+installQuickSave(store.execute);

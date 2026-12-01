@@ -5,6 +5,7 @@ import type { PerchState, StateResult } from "../../domain/state";
 import { attachBookmarkDrag } from "./drag";
 import { createEditor } from "./editor";
 import { displayGroups, focusGroupControl } from "./groups";
+import { createManagement } from "./management";
 
 const groups = document.querySelector<HTMLElement>("#groups")!;
 const empty = document.querySelector<HTMLElement>("#empty")!;
@@ -45,6 +46,7 @@ const drag = attachBookmarkDrag(
     if (renderAfterDrag) render();
   },
 );
+const management = createManagement(groups, status, execute, render);
 
 function render() {
   if (!state) return;
@@ -53,7 +55,14 @@ function render() {
     return;
   }
   renderAfterDrag = false;
-  displayGroups(groups, empty, state, query.value);
+  const visible = displayGroups(
+    groups,
+    empty,
+    state,
+    query.value,
+    management.selection,
+  );
+  management.updateVisible(visible, Boolean(query.value.trim()));
 }
 
 function receive(result: StateResult) {
@@ -71,6 +80,7 @@ function receive(result: StateResult) {
   addBookmark.disabled = false;
   addCategory.disabled = false;
   searchTools.hidden = false;
+  management.updateCategories(state.categories);
   render();
   editor.update();
 }

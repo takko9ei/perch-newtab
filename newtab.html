@@ -11,13 +11,37 @@
     <main class="page">
       <header class="page-header">
         <h1>perch-newtab</h1>
-        <div class="tools">
-          <button id="add-category" type="button" disabled>新建分类</button>
-          <button id="add-bookmark" class="outlined" type="button" disabled>
-            添加收藏
-          </button>
+        <div class="tools header-actions">
+          <div id="browse-actions" class="tools">
+            <button id="add-category" type="button" disabled>新建分类</button>
+            <button id="add-bookmark" class="outlined" type="button" disabled>
+              添加收藏
+            </button>
+          </div>
+          <button id="manage-toggle" type="button" disabled>管理收藏</button>
         </div>
       </header>
+
+      <section
+        id="manage-tools"
+        class="tools manage-tools"
+        aria-label="管理收藏"
+        hidden
+      >
+        <label class="select-all">
+          <input id="select-all" type="checkbox" />
+          <span id="select-all-label">全选</span>
+        </label>
+        <span id="selection-count" class="status" role="status">已选 0 项</span>
+        <div class="tools move-selection">
+          <select id="move-to" aria-label="目标分类"></select>
+          <button id="move-selected" class="outlined" type="button">
+            移动到分类
+          </button>
+        </div>
+        <button id="delete-selected" type="button">删除所选</button>
+        <button id="add-many" class="outlined" type="button">批量添加</button>
+      </section>
 
       <div id="status" class="status" role="status"></div>
       <button id="retry" type="button" hidden>重试读取</button>
@@ -44,6 +68,41 @@
         </div>
       </footer>
     </main>
+
+    <dialog id="bulk-delete" aria-labelledby="bulk-delete-title">
+      <h2 id="bulk-delete-title">删除所选收藏</h2>
+      <p id="bulk-delete-message"></p>
+      <p id="bulk-delete-status" class="status" role="status"></p>
+      <form id="bulk-delete-form" class="dialog-actions">
+        <button id="bulk-delete-cancel" type="button" autofocus>取消</button>
+        <button id="bulk-delete-confirm" class="outlined" type="submit">
+          确认删除
+        </button>
+      </form>
+    </dialog>
+
+    <dialog id="bulk-add" aria-labelledby="bulk-add-title">
+      <h2 id="bulk-add-title">批量添加链接</h2>
+      <form id="bulk-add-form">
+        <label id="bulk-links-field" class="field">
+          每行填写一个 URL，或填写标题后用空格或 Tab 隔开 URL。
+          <textarea
+            id="bulk-links"
+            rows="7"
+            spellcheck="false"
+            autofocus
+          ></textarea>
+        </label>
+        <p id="bulk-add-status" class="status" role="status"></p>
+        <ul id="bulk-issues" class="bulk-issues" hidden></ul>
+        <div class="dialog-actions">
+          <button id="bulk-add-close" type="button">取消</button>
+          <button id="bulk-add-apply" class="outlined" type="submit">
+            检查链接
+          </button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog id="editor" aria-labelledby="editor-title">
       <h2 id="editor-title"></h2>

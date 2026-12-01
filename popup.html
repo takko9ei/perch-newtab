@@ -4,12 +4,39 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>perch-newtab</title>
-    <link rel="stylesheet" href="/src/ui/shared/placeholder.css" />
+    <link rel="stylesheet" href="/src/ui/popup/popup.css" />
+    <script type="module" src="/src/ui/popup/popup.ts"></script>
   </head>
   <body>
     <main class="popup">
-      <h1>perch-newtab</h1>
-      <p>工具栏弹窗占位</p>
+      <h1 id="popup-title">收藏当前网页</h1>
+      <div id="current-page" class="current-page" hidden>
+        <img
+          id="page-icon"
+          width="20"
+          height="20"
+          alt=""
+          referrerpolicy="no-referrer"
+          hidden
+        />
+        <p id="page-url"></p>
+      </div>
+      <form id="save-page" hidden>
+        <label>
+          标题
+          <input id="page-title" name="title" required />
+        </label>
+        <label>
+          分类
+          <select id="page-category" name="category"></select>
+        </label>
+        <button id="save" type="submit" disabled>保存收藏</button>
+      </form>
+      <p id="status" role="status"></p>
+      <footer>
+        <button id="open-management" type="button">在新标签页中打开管理</button>
+        <button id="close-feedback" type="button" hidden>关闭</button>
+      </footer>
     </main>
   </body>
 </html>
