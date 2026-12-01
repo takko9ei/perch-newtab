@@ -1,0 +1,15 @@
+:root {
+  --color-background: #f8f7ef;
+  --color-text: #202821;
+  --color-accent: #294338;
+  --color-muted: #536157;
+  --color-divider: #d4d7ca;
+  --font-body:
+    "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --line-divider: 1px;
+  --space-2: 0.5rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --content-max-width: 72.5rem;
+}
