@@ -6,6 +6,7 @@ import type { StateResult } from "../../domain/state";
 
 export function attachDataTools(
   execute: (command: Command) => Promise<StateResult>,
+  waitForLayout: () => Promise<void>,
 ) {
   const open = document.querySelector<HTMLButtonElement>("#data-tools")!;
   const dialog = document.querySelector<HTMLDialogElement>("#data-dialog")!;
@@ -59,6 +60,7 @@ export function attachDataTools(
     setBusy(true);
     status.textContent = "正在检查并导出备份…";
     try {
+      await waitForLayout();
       const result = await stateClient.read();
       if (!result.ok) throw new PerchError(result.code, result.message);
       const json = await serializeBackup(result.state);
@@ -90,6 +92,7 @@ export function attachDataTools(
     setBusy(true);
     status.textContent = "正在检查并导入文件…";
     try {
+      await waitForLayout();
       const result = await execute({
         type: "import-backup",
         format: format.value === "html" ? "html" : "json",

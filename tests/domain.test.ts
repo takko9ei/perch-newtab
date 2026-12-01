@@ -247,7 +247,6 @@ test("读取时拒绝损坏数据和未知版本", () => {
     { ...state, bookmarks: [{ ...item, title: "" }] },
     { ...state, bookmarks: [{ ...item, categoryId: "missing" }] },
     { ...state, bookmarks: [{ ...item, url: "javascript:alert(1)" }] },
-    { ...state, layout: { ...state.layout, iconSize: 0 } },
   ]) {
     expect(() => migrate(invalid)).toThrow(
       expect.objectContaining({ code: "invalid-state" }),

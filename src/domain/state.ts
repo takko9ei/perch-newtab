@@ -1,5 +1,9 @@
 import { isCustomIcon } from "./custom-icon";
 import type { CustomIcon } from "./custom-icon";
+import { defaultLayout, normalizeLayout } from "./layout";
+import type { Layout } from "./layout";
+
+export { defaultLayout } from "./layout";
 
 export const schemaVersion = 1;
 export const maxTitleLength = 120;
@@ -17,17 +21,6 @@ export interface Bookmark {
   url: string;
   categoryId: string | null;
   icon?: CustomIcon;
-}
-
-export interface Layout {
-  displayMode: "leading-icon" | "top-icon" | "text-only";
-  iconSize: number;
-  titleSize: number;
-  showUrl: boolean;
-  columns: number;
-  density: "compact" | "normal" | "loose";
-  maxWidth: number;
-  groupLayout: "rows" | "columns";
 }
 
 export interface PerchState {
@@ -52,17 +45,6 @@ export interface ImportReport {
   failed: number;
   categoriesAdded: number;
 }
-
-export const defaultLayout: Readonly<Layout> = {
-  displayMode: "leading-icon",
-  iconSize: 24,
-  titleSize: 15,
-  showUrl: true,
-  columns: 4,
-  density: "normal",
-  maxWidth: 1160,
-  groupLayout: "rows",
-};
 
 export type ErrorCode =
   | "invalid-input"
@@ -132,24 +114,6 @@ export function parseBookmarkUrl(value: unknown): URL | null {
   }
 }
 
-export function isLayout(value: unknown): value is Layout {
-  return (
-    isRecord(value) &&
-    (value.displayMode === "leading-icon" ||
-      value.displayMode === "top-icon" ||
-      value.displayMode === "text-only") &&
-    isPositiveInteger(value.iconSize) &&
-    isPositiveInteger(value.titleSize) &&
-    typeof value.showUrl === "boolean" &&
-    isPositiveInteger(value.columns) &&
-    (value.density === "compact" ||
-      value.density === "normal" ||
-      value.density === "loose") &&
-    isPositiveInteger(value.maxWidth) &&
-    (value.groupLayout === "rows" || value.groupLayout === "columns")
-  );
-}
-
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
@@ -165,8 +129,7 @@ function validateV1(snapshot: Record<string, unknown>): PerchState {
     !Number.isSafeInteger(revision) ||
     revision < 0 ||
     !Array.isArray(categories) ||
-    !Array.isArray(bookmarks) ||
-    !isLayout(layout)
+    !Array.isArray(bookmarks)
   ) {
     invalidState();
   }
@@ -214,31 +177,12 @@ function validateV1(snapshot: Record<string, unknown>): PerchState {
     });
   }
 
-  const {
-    displayMode,
-    iconSize,
-    titleSize,
-    showUrl,
-    columns,
-    density,
-    maxWidth,
-    groupLayout,
-  } = layout;
   return {
     schemaVersion,
     revision,
     categories: cleanCategories,
     bookmarks: cleanBookmarks,
-    layout: {
-      displayMode,
-      iconSize,
-      titleSize,
-      showUrl,
-      columns,
-      density,
-      maxWidth,
-      groupLayout,
-    },
+    layout: normalizeLayout(layout),
   };
 }
 

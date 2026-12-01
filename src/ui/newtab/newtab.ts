@@ -1,13 +1,16 @@
 import { stateClient } from "../../chrome/state-api";
 import type { Command } from "../../domain/commands";
-import { defaultLayout, stateFailure } from "../../domain/state";
+import { stateFailure } from "../../domain/state";
 import type { PerchState, StateResult } from "../../domain/state";
 import { attachDataTools } from "./data-tools";
 import { attachBookmarkDrag } from "./drag";
 import { createEditor } from "./editor";
-import { displayGroups, focusGroupControl } from "./groups";
+import { displayGroups, focusGroupControl, sameGroupData } from "./groups";
+import { applyLayout } from "./layout";
+import { createLayoutSettings } from "./layout-settings";
 import { createManagement } from "./management";
 
+const page = document.querySelector<HTMLElement>(".page")!;
 const groups = document.querySelector<HTMLElement>("#groups")!;
 const empty = document.querySelector<HTMLElement>("#empty")!;
 const addBookmark = document.querySelector<HTMLButtonElement>("#add-bookmark")!;
@@ -21,12 +24,6 @@ const searchField = document.querySelector<HTMLElement>("#search-field")!;
 const query = document.querySelector<HTMLInputElement>("#query")!;
 let state: PerchState | undefined;
 let renderAfterDrag = false;
-
-const layoutStyle = document.documentElement.style;
-layoutStyle.setProperty("--columns", String(defaultLayout.columns));
-layoutStyle.setProperty("--icon-size", `${defaultLayout.iconSize}px`);
-layoutStyle.setProperty("--title-size", `${defaultLayout.titleSize}px`);
-layoutStyle.setProperty("--page-width", `${defaultLayout.maxWidth}px`);
 
 const editor = createEditor(
   () => state,
@@ -48,7 +45,11 @@ const drag = attachBookmarkDrag(
   },
 );
 const management = createManagement(groups, status, execute, render);
-attachDataTools(execute);
+const layoutSettings = createLayoutSettings(
+  (layout) => applyLayout(page, groups, layout),
+  execute,
+);
+attachDataTools(execute, layoutSettings.whenSaved);
 
 function render() {
   if (!state) return;
@@ -78,13 +79,17 @@ function receive(result: StateResult) {
   retry.hidden = true;
   if (state && result.state.revision <= state.revision) return;
 
+  const groupsChanged = !sameGroupData(state, result.state);
   state = result.state;
+  layoutSettings.update(state.layout);
   addBookmark.disabled = false;
   addCategory.disabled = false;
   pageTools.hidden = false;
-  management.updateCategories(state.categories);
-  render();
-  editor.update();
+  if (groupsChanged) {
+    management.updateCategories(state.categories);
+    render();
+    editor.update();
+  }
 }
 
 async function execute(command: Command): Promise<StateResult> {

@@ -4,6 +4,7 @@ import { parseJsonBackup, serializeBackup } from "../src/domain/backup";
 import { parseBookmarksHtml } from "../src/domain/bookmarks-html";
 import { evaluateCommand } from "../src/domain/commands";
 import { makeCustomIcon } from "../src/domain/custom-icon";
+import { defaultLayout } from "../src/domain/layout";
 import { createDefaultState } from "../src/domain/state";
 import type { Bookmark, PerchState } from "../src/domain/state";
 import { createStateStore } from "../src/storage/state-store";
@@ -106,7 +107,6 @@ test("导入和导出拒绝不完整或不安全的 JSON 快照", async () => {
     {},
     { ...original, revision: -1 },
     { ...original, schemaVersion: "1" },
-    { ...original, layout: { ...original.layout, showUrl: "no" } },
     {
       ...original,
       categories: [original.categories[0], original.categories[0]],
@@ -143,6 +143,63 @@ test("导入和导出拒绝不完整或不安全的 JSON 快照", async () => {
       bookmarks: [{ ...bookmark, categoryId: "missing" }],
     }),
   ).rejects.toMatchObject({ code: "invalid-state" });
+});
+
+test("导入使用默认值修复无效布局字段，并保留有效偏好和收藏", () => {
+  const text = JSON.stringify({
+    ...original,
+    layout: { ...original.layout, showUrl: "no", iconSize: 0 },
+  });
+  expect(parseJsonBackup(text)).toEqual({
+    ...original,
+    layout: { ...original.layout, showUrl: defaultLayout.showUrl },
+  });
+});
+
+test("保存所有布局设置后导出，再导入可还原布局", async () => {
+  let snapshot = createDefaultState();
+  const store = createStateStore({
+    read: async () => snapshot,
+    write: async (state) => {
+      snapshot = state;
+    },
+  });
+  const results = await Promise.all([
+    store.execute({
+      type: "update-layout",
+      changes: { displayMode: "top-icon", iconSize: 40, titleSize: 17 },
+    }),
+    store.execute({
+      type: "update-layout",
+      changes: { showUrl: false, columns: 6, density: "loose" },
+    }),
+    store.execute({
+      type: "update-layout",
+      changes: { maxWidth: 1440, groupLayout: "columns" },
+    }),
+    store.read(),
+  ]);
+  expect(results.every(({ ok }) => ok)).toBe(true);
+  const layout = {
+    displayMode: "top-icon",
+    iconSize: 40,
+    titleSize: 17,
+    showUrl: false,
+    columns: 6,
+    density: "loose",
+    maxWidth: 1440,
+    groupLayout: "columns",
+  };
+  const saved = results[3];
+  if (!saved.ok) throw new Error(saved.message);
+  const json = await serializeBackup(saved.state);
+  expect(parseJsonBackup(json).layout).toEqual(layout);
+  await store.execute({ type: "update-layout", changes: defaultLayout });
+  expect(snapshot.layout).toEqual(defaultLayout);
+  await expect(store.execute(command("json", json))).resolves.toMatchObject({
+    ok: true,
+    state: { layout },
+  });
 });
 
 test("JSON 合并跳过规范化后的重复网址，并处理跨快照的 ID 冲突", () => {

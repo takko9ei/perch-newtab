@@ -45,8 +45,76 @@
 
       <div id="status" class="status" role="status"></div>
       <button id="retry" type="button" hidden>重试读取</button>
+
+      <section
+        id="layout-settings"
+        class="layout-settings"
+        aria-labelledby="layout-title"
+        hidden
+      >
+        <header class="layout-settings-header">
+          <h2 id="layout-title">布局设置</h2>
+          <div class="tools">
+            <button id="reset-layout" type="button">恢复默认</button>
+            <button id="close-layout" type="button">关闭</button>
+          </div>
+        </header>
+        <div class="layout-fields">
+          <div class="field">
+            <label for="layout-display-mode">显示模式</label>
+            <select id="layout-display-mode">
+              <option value="leading-icon">左侧图标和文字</option>
+              <option value="top-icon">上方图标和文字</option>
+              <option value="text-only">纯文字</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="layout-icon-size">图标尺寸</label>
+            <select id="layout-icon-size"></select>
+          </div>
+          <div class="field">
+            <label for="layout-title-size">标题字号</label>
+            <select id="layout-title-size"></select>
+          </div>
+          <div class="field">
+            <label for="layout-density">信息密度</label>
+            <select id="layout-density">
+              <option value="compact">紧凑</option>
+              <option value="normal">标准</option>
+              <option value="loose">宽松</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="layout-group">分类组织</label>
+            <select id="layout-group">
+              <option value="rows">纵向分组</option>
+              <option value="columns">横向分栏</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="layout-columns">收藏列数</label>
+            <select
+              id="layout-columns"
+              aria-describedby="layout-columns-hint"
+            ></select>
+          </div>
+          <div class="field">
+            <label for="layout-max-width">页面最大宽度</label>
+            <select id="layout-max-width"></select>
+          </div>
+          <label class="layout-url-field">
+            <input id="layout-show-url" type="checkbox" />
+            显示链接域名
+          </label>
+        </div>
+        <p id="layout-columns-hint" class="layout-hint">
+          窗口较窄时自动减少列数。横向分栏时，每个分类内的收藏排成一列。
+        </p>
+        <p id="layout-status" class="status" role="status"></p>
+      </section>
+
       <p id="empty" class="empty" hidden></p>
-      <div id="groups"></div>
+      <div id="groups" class="groups"></div>
 
       <footer class="page-footer" id="page-tools" hidden>
         <button
@@ -66,6 +134,14 @@
             autocomplete="off"
           />
         </div>
+        <button
+          id="layout-toggle"
+          type="button"
+          aria-controls="layout-settings"
+          aria-expanded="false"
+        >
+          布局
+        </button>
         <button id="data-tools" type="button" aria-haspopup="dialog">
           数据管理
         </button>

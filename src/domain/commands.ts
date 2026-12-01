@@ -4,9 +4,10 @@ import { isCustomIcon } from "./custom-icon";
 import type { CustomIcon } from "./custom-icon";
 import { duplicateMessage, findDuplicateMessage } from "./duplicates";
 import { mergeBackup } from "./import-backup";
+import { defaultLayout, isLayout } from "./layout";
+import type { Layout } from "./layout";
 import {
   isId,
-  isLayout,
   isRecord,
   isText,
   maxCategoryNameLength,
@@ -16,13 +17,7 @@ import {
   PerchError,
   uncategorized,
 } from "./state";
-import type {
-  BatchReport,
-  Bookmark,
-  ImportReport,
-  Layout,
-  PerchState,
-} from "./state";
+import type { BatchReport, Bookmark, ImportReport, PerchState } from "./state";
 
 export { findDuplicateMessage } from "./duplicates";
 
@@ -61,6 +56,7 @@ export type Command =
   | { type: "delete-category"; id: string }
   | { type: "move-category"; id: string; position: Position }
   | { type: "set-layout"; layout: Layout }
+  | { type: "update-layout"; changes: Partial<Layout> }
   | { type: "import-backup"; format: BackupFormat; text: string };
 
 function invalidCommand(): never {
@@ -419,8 +415,21 @@ function apply(
       };
     }
     case "set-layout":
-      if (!isLayout(command.layout)) invalidCommand();
+      if (!isRecord(command.layout) || !isLayout(command.layout))
+        invalidCommand();
       return { ...state, layout: command.layout };
+    case "update-layout": {
+      const { changes } = command;
+      if (
+        !isRecord(changes) ||
+        Object.keys(changes).some((key) => !Object.hasOwn(defaultLayout, key))
+      ) {
+        invalidCommand();
+      }
+      const layout: Record<string, unknown> = { ...state.layout, ...changes };
+      if (!isLayout(layout)) invalidCommand();
+      return { ...state, layout };
+    }
     default:
       return invalidCommand();
   }

@@ -4,6 +4,7 @@ interface DropTarget {
   categoryId: string | null;
   position: Position;
   marker: HTMLElement;
+  axis?: "inline" | "block";
 }
 
 export function attachBookmarkDrag(
@@ -16,7 +17,10 @@ export function attachBookmarkDrag(
   let target: DropTarget | undefined;
 
   function clearTarget() {
-    target?.marker.removeAttribute("data-drop");
+    if (target) {
+      delete target.marker.dataset.drop;
+      delete target.marker.dataset.dropAxis;
+    }
     target = undefined;
   }
 
@@ -51,6 +55,7 @@ export function attachBookmarkDrag(
       categoryId,
       position: { id, side: before ? "before" : "after" },
       marker: row,
+      axis: isSingleColumn ? "block" : "inline",
     };
   }
 
@@ -77,6 +82,7 @@ export function attachBookmarkDrag(
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     target.marker.dataset.drop = target.position?.side ?? "append";
+    if (target.axis) target.marker.dataset.dropAxis = target.axis;
   });
 
   groups.addEventListener("dragleave", (event) => {

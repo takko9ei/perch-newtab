@@ -2,6 +2,35 @@ import type { Bookmark, PerchState } from "../../domain/state";
 import { uncategorized } from "../../domain/state";
 import { displaySiteIcon } from "../shared/site-icon";
 
+export function sameGroupData(
+  previous: PerchState | undefined,
+  next: PerchState,
+): boolean {
+  if (
+    !previous ||
+    previous.categories.length !== next.categories.length ||
+    previous.bookmarks.length !== next.bookmarks.length
+  ) {
+    return false;
+  }
+  return (
+    previous.categories.every(({ id, name }, index) => {
+      const category = next.categories[index];
+      return id === category.id && name === category.name;
+    }) &&
+    previous.bookmarks.every(({ id, title, url, categoryId, icon }, index) => {
+      const bookmark = next.bookmarks[index];
+      return (
+        id === bookmark.id &&
+        title === bookmark.title &&
+        url === bookmark.url &&
+        categoryId === bookmark.categoryId &&
+        icon?.dataUrl === bookmark.icon?.dataUrl
+      );
+    })
+  );
+}
+
 function textElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
@@ -30,6 +59,9 @@ function bookmarkItem(
     textElement("span", "site-title", bookmark.title),
     textElement("span", "site-domain", host),
   );
+  const content = document.createElement("span");
+  content.className = "bookmark-content";
+  content.append(icon, details);
   if (selected) {
     const label = document.createElement("label");
     label.className = "bookmark-choice";
@@ -39,7 +71,7 @@ function bookmarkItem(
     checkbox.checked = selected.has(bookmark.id);
     checkbox.setAttribute("aria-label", `选择收藏 ${bookmark.title}`);
     checkbox.dataset.focusKey = `select:${bookmark.id}`;
-    label.append(checkbox, icon, details);
+    label.append(checkbox, content);
     row.append(label);
   } else {
     const link = document.createElement("a");
@@ -48,7 +80,7 @@ function bookmarkItem(
     link.title = bookmark.url;
     link.draggable = false;
     link.dataset.focusKey = `link:${bookmark.id}`;
-    link.append(icon, details);
+    link.append(content);
 
     const edit = textElement("button", "item-action", "编辑");
     edit.type = "button";

@@ -17,7 +17,7 @@ export function parseJsonBackup(text: string): PerchState {
     }
     throw new PerchError(
       "invalid-input",
-      "JSON 备份无效。请检查版本、记录、网址、分类引用、布局与图标。",
+      "JSON 备份无效。请检查版本、记录、网址、分类引用与图标。",
     );
   }
 }
