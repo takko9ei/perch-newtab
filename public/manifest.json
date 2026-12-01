@@ -3,6 +3,7 @@
   "name": "perch-newtab",
   "version": "0.1.0",
   "description": "极简的个人网站导航新标签页。",
+  "permissions": ["storage"],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },

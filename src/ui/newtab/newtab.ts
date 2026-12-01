@@ -1,0 +1,148 @@
+import { stateClient } from "../../chrome/state-api";
+import type { Command } from "../../domain/commands";
+import { defaultLayout, stateFailure } from "../../domain/state";
+import type { PerchState, StateResult } from "../../domain/state";
+import { attachBookmarkDrag } from "./drag";
+import { createEditor } from "./editor";
+import { displayGroups, focusGroupControl } from "./groups";
+
+const groups = document.querySelector<HTMLElement>("#groups")!;
+const empty = document.querySelector<HTMLElement>("#empty")!;
+const addBookmark = document.querySelector<HTMLButtonElement>("#add-bookmark")!;
+const addCategory = document.querySelector<HTMLButtonElement>("#add-category")!;
+const status = document.querySelector<HTMLElement>("#status")!;
+const retry = document.querySelector<HTMLButtonElement>("#retry")!;
+const searchTools = document.querySelector<HTMLElement>("#search-tools")!;
+const searchToggle =
+  document.querySelector<HTMLButtonElement>("#search-toggle")!;
+const searchField = document.querySelector<HTMLElement>("#search-field")!;
+const query = document.querySelector<HTMLInputElement>("#query")!;
+let state: PerchState | undefined;
+let renderAfterDrag = false;
+
+const layoutStyle = document.documentElement.style;
+layoutStyle.setProperty("--columns", String(defaultLayout.columns));
+layoutStyle.setProperty("--icon-size", `${defaultLayout.iconSize}px`);
+layoutStyle.setProperty("--title-size", `${defaultLayout.titleSize}px`);
+layoutStyle.setProperty("--page-width", `${defaultLayout.maxWidth}px`);
+
+const editor = createEditor(
+  () => state,
+  execute,
+  (key, kind) => {
+    if (key && focusGroupControl(groups, key)) return;
+    (kind === "bookmark" ? addBookmark : addCategory).focus();
+  },
+);
+
+const drag = attachBookmarkDrag(
+  groups,
+  async (command) => {
+    const result = await execute(command);
+    status.textContent = result.ok ? "已移动收藏。" : result.message;
+  },
+  () => {
+    if (renderAfterDrag) render();
+  },
+);
+
+function render() {
+  if (!state) return;
+  if (drag.active) {
+    renderAfterDrag = true;
+    return;
+  }
+  renderAfterDrag = false;
+  displayGroups(groups, empty, state, query.value);
+}
+
+function receive(result: StateResult) {
+  if (!result.ok) {
+    status.textContent = result.message;
+    retry.hidden = false;
+    return;
+  }
+
+  if (!retry.hidden || !state) status.textContent = "";
+  retry.hidden = true;
+  if (state && result.state.revision <= state.revision) return;
+
+  state = result.state;
+  addBookmark.disabled = false;
+  addCategory.disabled = false;
+  searchTools.hidden = false;
+  render();
+  editor.update();
+}
+
+async function execute(command: Command): Promise<StateResult> {
+  const result = await stateClient.execute(command);
+  if (result.ok) receive(result);
+  return result;
+}
+
+async function read() {
+  const result = await stateClient.read();
+  if (result.ok || !state) {
+    receive(result);
+  } else if (!retry.hidden) {
+    status.textContent = result.message;
+  }
+}
+
+addBookmark.addEventListener("click", () => {
+  editor.open({ kind: "bookmark", original: null }, addBookmark);
+});
+addCategory.addEventListener("click", () => {
+  editor.open({ kind: "category", original: null }, addCategory);
+});
+retry.addEventListener("click", () => {
+  status.textContent = "正在读取收藏…";
+  void read();
+});
+
+groups.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element) || !state) return;
+  const button = event.target.closest<HTMLButtonElement>("button");
+  if (!button) return;
+  const { editBookmark, editCategory } = button.dataset;
+  if (editBookmark) {
+    const bookmark = state.bookmarks.find(({ id }) => id === editBookmark);
+    if (bookmark) editor.open({ kind: "bookmark", original: bookmark }, button);
+  }
+  if (editCategory) {
+    const category = state.categories.find(({ id }) => id === editCategory);
+    if (category) editor.open({ kind: "category", original: category }, button);
+  }
+});
+
+function setSearchOpen(open: boolean) {
+  searchField.hidden = !open;
+  searchToggle.setAttribute("aria-expanded", String(open));
+  if (open) {
+    query.focus();
+  } else {
+    query.value = "";
+    searchToggle.focus();
+    render();
+  }
+}
+
+searchToggle.addEventListener("click", () =>
+  setSearchOpen(searchField.hasAttribute("hidden")),
+);
+query.addEventListener("input", render);
+query.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    setSearchOpen(false);
+  }
+});
+
+status.textContent = "正在读取收藏…";
+try {
+  stateClient.subscribe(receive);
+  void read();
+} catch (error) {
+  receive(stateFailure(error));
+}

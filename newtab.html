@@ -4,12 +4,91 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>perch-newtab</title>
-    <link rel="stylesheet" href="/src/ui/shared/placeholder.css" />
+    <link rel="stylesheet" href="/src/ui/newtab/newtab.css" />
+    <script type="module" src="/src/ui/newtab/newtab.ts"></script>
   </head>
   <body>
-    <main class="newtab">
-      <h1>perch-newtab</h1>
-      <p>新标签页占位</p>
+    <main class="page">
+      <header class="page-header">
+        <h1>perch-newtab</h1>
+        <div class="tools">
+          <button id="add-category" type="button" disabled>新建分类</button>
+          <button id="add-bookmark" class="outlined" type="button" disabled>
+            添加收藏
+          </button>
+        </div>
+      </header>
+
+      <div id="status" class="status" role="status"></div>
+      <button id="retry" type="button" hidden>重试读取</button>
+      <p id="empty" class="empty" hidden></p>
+      <div id="groups"></div>
+
+      <footer class="page-footer" id="search-tools" hidden>
+        <button
+          id="search-toggle"
+          type="button"
+          aria-controls="search-field"
+          aria-expanded="false"
+        >
+          搜索收藏
+        </button>
+        <div id="search-field" hidden>
+          <input
+            id="query"
+            type="search"
+            aria-label="按标题、域名或分类搜索"
+            placeholder="标题、域名或分类"
+            autocomplete="off"
+          />
+        </div>
+      </footer>
     </main>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <h2 id="editor-title"></h2>
+      <form id="editor-form">
+        <label class="field">
+          <span id="name-label"></span>
+          <input id="name" type="text" required autofocus />
+        </label>
+        <div id="bookmark-fields">
+          <label class="field">
+            网址
+            <input
+              id="url"
+              type="url"
+              required
+              placeholder="https://example.com"
+            />
+          </label>
+          <label class="field">
+            分类
+            <select id="category"></select>
+          </label>
+        </div>
+        <div id="order-tools" class="tools order-tools" hidden>
+          <button id="move-up" type="button">上移</button>
+          <button id="move-down" type="button">下移</button>
+        </div>
+        <p id="editor-status" class="status" role="status"></p>
+        <div class="dialog-actions">
+          <button id="remove" class="remove" type="button" hidden>删除</button>
+          <button id="cancel" type="button">取消</button>
+          <button id="save" class="outlined" type="submit">保存</button>
+        </div>
+      </form>
+
+      <form id="remove-form" hidden>
+        <p id="remove-message"></p>
+        <p id="remove-status" class="status" role="status"></p>
+        <div class="dialog-actions">
+          <button id="back" type="button">返回</button>
+          <button id="confirm-remove" class="outlined" type="submit">
+            确认删除
+          </button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>
