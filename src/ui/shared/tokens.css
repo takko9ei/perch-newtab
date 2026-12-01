@@ -4,8 +4,18 @@
   --color-accent: #294338;
   --color-muted: #536157;
   --color-divider: #d4d7ca;
+  --color-landscape-sky: #e8ebda;
+  --color-landscape-sun: #eff0d9;
+  --color-landscape-mist: #dfe5d3;
+  --color-landscape-ridge: #cad4bd;
+  --color-landscape-slope: #b3c2a7;
+  --color-landscape-bank: #96ad91;
+  --color-landscape-ink: #607d63;
+  --color-marker-clay: #a8826e;
+  --color-marker-blue-gray: #879a9f;
   --font-body:
     "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-editorial: Georgia, "Songti SC", SimSun, serif;
   --line-divider: 1px;
   --space-2: 0.5rem;
   --space-4: 1rem;

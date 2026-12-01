@@ -10,7 +10,10 @@
   <body>
     <main class="page">
       <header class="page-header">
-        <h1>perch-newtab</h1>
+        <div class="page-heading">
+          <time class="page-date" id="page-date"></time>
+          <h1>perch-newtab</h1>
+        </div>
         <div class="tools header-actions">
           <div id="browse-actions" class="tools">
             <button
@@ -42,6 +45,43 @@
           </button>
         </div>
       </header>
+      <svg
+        class="landscape"
+        viewBox="0 0 1160 40"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path fill="var(--color-landscape-sky)" d="M0 0h1160v40H0z" />
+        <circle fill="var(--color-landscape-sun)" cx="704" cy="15" r="10" />
+        <path
+          fill="var(--color-landscape-mist)"
+          d="M0 25C86 29 142 14 234 16s111 7 173 5c72-2 87-12 152-10 59 2 104 13 167 11 71-2 119-14 189-13 79 1 153 12 245 8v23H0Z"
+        />
+        <path
+          fill="var(--color-landscape-ridge)"
+          d="M0 30c122 3 214-11 308-10 105 1 167 13 254 11 82-2 123-13 215-14 113-2 208 14 383 7v16H0Z"
+        />
+        <path
+          fill="var(--color-landscape-slope)"
+          d="M0 32c87-8 156-8 233-4 100 5 142 10 243 8 106-2 182-2 263-7 139-8 239 11 421 0v11H0Z"
+        />
+        <path
+          fill="var(--color-landscape-bank)"
+          d="M0 36c94-3 165 0 220 4H0Zm880 4c120-6 194-5 280-10v10Z"
+        />
+        <path
+          fill="none"
+          stroke="var(--color-landscape-ink)"
+          stroke-linecap="round"
+          d="M617 11q3-2 6 1 3-3 6-2m9-3q2-1 4 1 2-2 4-1M59 40q-1-7-6-11m12 11q2-10 7-14m-1 14q3-5 8-6m990 6q0-8-5-13m10 13q1-11 7-17m-1 17q4-5 8-6"
+        />
+        <path
+          fill="none"
+          stroke="var(--color-landscape-sun)"
+          stroke-linecap="round"
+          d="M331 35h24m407 0h32m14 2h15"
+        />
+      </svg>
 
       <section
         id="manage-tools"
@@ -141,7 +181,7 @@
             <label for="layout-density">信息密度</label>
             <select id="layout-density">
               <option value="compact">紧凑</option>
-              <option value="normal">标准</option>
+              <option value="normal">标准（默认）</option>
               <option value="loose">宽松</option>
             </select>
           </div>
@@ -175,7 +215,42 @@
       </section>
 
       <p id="search-status" class="visually-hidden" role="status"></p>
-      <p id="empty" class="empty" hidden></p>
+      <div id="empty" class="empty" hidden>
+        <svg class="empty-illustration" viewBox="0 0 104 68" aria-hidden="true">
+          <path
+            fill="var(--color-landscape-mist)"
+            d="M13 54c0-16 13-32 31-35 11-2 15 2 21 2 15 0 27 11 27 23 0 11-13 15-36 15-19 0-43 1-43-5Z"
+          />
+          <path
+            fill="var(--color-landscape-ridge)"
+            d="M15 56c12-8 23-8 36-5 14 4 27 3 41-4-2 10-11 13-35 13-20 0-36 0-42-4Z"
+          />
+          <path
+            fill="var(--color-landscape-bank)"
+            d="M47 39c-1-7 5-15 12-16 3-1 6 0 8 1a7 7 0 0 1 13 0l6 3-6 3C77 42 59 49 45 44l-8 2 8-8Z"
+          />
+          <path
+            fill="none"
+            stroke="var(--color-landscape-ink)"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M21 57q28 2 58-7m-21-5-1 9m8-10 1 8M26 57q1-11-5-20m6 16q2-7 8-9"
+          />
+          <path
+            fill="var(--color-landscape-slope)"
+            d="M53 36c5-6 13-7 18-6-4 7-11 10-18 6Z"
+          />
+          <circle fill="var(--color-accent)" cx="75" cy="24" r="1.2" />
+          <path
+            fill="none"
+            stroke="var(--color-marker-clay)"
+            stroke-linecap="round"
+            stroke-width="2"
+            d="m20 36-2-4m17 12 3-3"
+          />
+        </svg>
+        <p id="empty-message"></p>
+      </div>
       <div id="groups" class="groups"></div>
     </main>
 

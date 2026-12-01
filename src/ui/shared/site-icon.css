@@ -9,11 +9,7 @@
   display: grid;
   place-items: center;
   border-radius: 3px;
-  background: color-mix(
-    in srgb,
-    var(--color-divider) 62%,
-    var(--color-background)
-  );
+  background: var(--color-landscape-mist);
   color: var(--color-accent);
   font: 650 calc(var(--icon-size, 24px) * 0.55) / 1 var(--font-body);
 }

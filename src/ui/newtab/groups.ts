@@ -2,6 +2,14 @@ import type { Bookmark, PerchState } from "../../domain/state";
 import { uncategorized } from "../../domain/state";
 import { prepareSiteIcon } from "../shared/site-icon";
 
+const groupMarkerColors = [
+  "var(--color-landscape-bank)",
+  "var(--color-landscape-slope)",
+  "var(--color-marker-clay)",
+  "var(--color-landscape-ink)",
+  "var(--color-marker-blue-gray)",
+];
+
 const iconLoads = new Map<Element, () => Promise<void>>();
 const iconObserver = new IntersectionObserver(
   (entries) => {
@@ -117,6 +125,7 @@ function bookmarkItem(
 export function displayGroups(
   container: HTMLElement,
   empty: HTMLElement,
+  emptyMessage: HTMLElement,
   state: PerchState,
   query: string,
   selected?: ReadonlySet<string>,
@@ -153,13 +162,17 @@ export function displayGroups(
   }
 
   const groups = [...state.categories, { id: null, name: uncategorized }];
-  for (const group of groups) {
+  for (const [index, group] of groups.entries()) {
     const items = matches.get(group.id) ?? [];
     if (filter && items.length === 0) continue;
 
     const section = document.createElement("section");
     section.className = "group";
     section.dataset.groupId = group.id ?? "";
+    section.style.setProperty(
+      "--group-marker",
+      groupMarkerColors[index % groupMarkerColors.length],
+    );
     const header = document.createElement("header");
     header.className = "group-header";
     const heading = textElement("h2", "group-title", group.name);
@@ -190,7 +203,8 @@ export function displayGroups(
 
   container.replaceChildren(fragment);
   empty.hidden = filter ? matches.size > 0 : state.bookmarks.length > 0;
-  empty.textContent = filter
+  empty.toggleAttribute("data-empty-library", !filter);
+  emptyMessage.textContent = filter
     ? "没有找到匹配的收藏。"
     : selected
       ? "还没有收藏。可以通过「批量添加」保存链接。"

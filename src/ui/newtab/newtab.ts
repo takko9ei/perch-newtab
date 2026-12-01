@@ -11,8 +11,10 @@ import { createLayoutSettings } from "./layout-settings";
 import { createManagement } from "./management";
 
 const page = document.querySelector<HTMLElement>(".page")!;
+const pageDate = document.querySelector<HTMLTimeElement>("#page-date")!;
 const groups = document.querySelector<HTMLElement>("#groups")!;
 const empty = document.querySelector<HTMLElement>("#empty")!;
+const emptyMessage = document.querySelector<HTMLElement>("#empty-message")!;
 const addBookmark = document.querySelector<HTMLButtonElement>("#add-bookmark")!;
 const addCategory = document.querySelector<HTMLButtonElement>("#add-category")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -62,6 +64,7 @@ function render() {
   const visible = displayGroups(
     groups,
     empty,
+    emptyMessage,
     state,
     query.value,
     management.selection,
@@ -159,6 +162,14 @@ query.addEventListener("keydown", (event) => {
     setSearchOpen(false);
   }
 });
+
+const today = new Date();
+pageDate.dateTime = today.toISOString();
+pageDate.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
+  month: "long",
+  day: "numeric",
+  weekday: "long",
+}).format(today);
 
 status.textContent = "正在读取收藏…";
 try {
