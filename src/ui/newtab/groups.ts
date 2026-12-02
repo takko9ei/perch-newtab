@@ -105,12 +105,26 @@ function bookmarkItem(
     link.dataset.focusKey = `link:${bookmark.id}`;
     link.append(content);
 
-    const edit = textElement("button", "item-action", "编辑");
+    const edit = document.createElement("button");
+    edit.className = "item-action";
     edit.type = "button";
+    edit.title = "编辑";
     edit.setAttribute("aria-haspopup", "dialog");
     edit.setAttribute("aria-label", `编辑收藏 ${bookmark.title}`);
     edit.dataset.editBookmark = bookmark.id;
     edit.dataset.focusKey = `bookmark:${bookmark.id}`;
+
+    const svgNamespace = "http://www.w3.org/2000/svg";
+    const pencil = document.createElementNS(svgNamespace, "svg");
+    pencil.setAttribute("viewBox", "0 0 24 24");
+    pencil.setAttribute("aria-hidden", "true");
+    const outline = document.createElementNS(svgNamespace, "path");
+    outline.setAttribute(
+      "d",
+      "M14 5.5l4.5 4.5M4 20l1.2-5.7L16 3.5a1.4 1.4 0 0 1 2 0l2.5 2.5a1.4 1.4 0 0 1 0 2L9.7 18.8 4 20Z",
+    );
+    pencil.append(outline);
+    edit.append(pencil);
     row.append(link, edit);
   }
 
